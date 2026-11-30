@@ -91,10 +91,18 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const rect = svg.getBoundingClientRect();
-      const v = viewRef.current;
-      const at = v.from + ((e.clientY - rect.top - plotTop) / plotH) * (v.to - v.from);
-      const f = Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018));
-      onView(clampView({ from: at - (at - v.from) * f, to: at + (v.to - at) * f }));
+      const v = viewRef.current, span = v.to - v.from;
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      if (e.ctrlKey || e.metaKey) {
+        // Ctrl/Cmd + scroll, or a trackpad pinch (browsers report it with ctrlKey): zoom around the cursor.
+        const at = v.from + ((e.clientY - rect.top - plotTop) / plotH) * span;
+        const f = Math.exp(dy * 0.0025);
+        onView(clampView({ from: at - (at - v.from) * f, to: at + (v.to - at) * f }));
+      } else {
+        // Plain scroll moves through time: down = older.
+        const shift = (dy / plotH) * span;
+        onView(clampView({ from: v.from + shift, to: v.to + shift }));
+      }
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
@@ -102,6 +110,7 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
 
   const localY = (e: { clientY: number }) => e.clientY - (svgRef.current?.getBoundingClientRect().top ?? 0);
   const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") { const py = localY(e); setHover(py >= plotTop && py <= plotTop + plotH ? maAt(py) : null); }
     const d = drag.current ?? { pointers: new Map(), startView: view, startY: 0, startDist: 0, moved: false };
     d.pointers.set(e.pointerId, localY(e));
     d.startView = view;
@@ -149,6 +158,14 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
   };
 
   const tk = ticks(view.from, view.to, plotH / 56);
+  // How a curve was placed on this age model, for its column header: shifted by one tie, or not converted at all.
+  const curveMark = (id: string): { glyph: string; note: string } | null => {
+    const sv = snap.series.get(id);
+    if (!sv || sv.warnings.length === 0) return null;
+    if (sv.why.startsWith("shown on native ages")) return { glyph: "≠", note: "not converted (no tie points under this setting); shown on its own published ages" };
+    if (sv.warnings.some((w) => w.startsWith("single tie point"))) return { glyph: "≈", note: "shifted onto this age model using a single tie point" };
+    return { glyph: "≈", note: sv.warnings.join("; ") };
+  };
   const selected = (kind: string, id: string) => selection?.kind === kind && selection.id === id;
   const visible = (a?: number, b?: number) => a !== undefined && b !== undefined && b > view.from && a < view.to;
 
@@ -209,6 +226,7 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         const r = snap.horizons.get(p.h.id);
         const converted = r?.trace.some((t) => t.what.startsWith("re-aged")) ?? false;
         const singleTie = r?.warnings.some((w) => w.startsWith("single tie point")) ?? false;
+        const pinned = r?.pinnedTo !== undefined;
         const sel = selected("horizon", p.h.id);
         const s = { kind: "horizon", id: p.h.id } as const;
         const label = p.h.bioevent
@@ -219,8 +237,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
             <rect x={x} y={p.ly - 9} width={w} height={16} className="hit" />
             <line x1={x} x2={x + 14} y1={p.py} y2={p.py} className="datum-tick" />
             <path d={`M${x + 14} ${p.py}L${x + 20} ${p.ly}`} className="datum-leader" />
-            <text x={x + 24} y={p.ly + 4} className="datum-label">{label}<tspan className={singleTie ? "datum-age weak" : "datum-age"} dx={6}>{converted ? "≈" : ""}{p.ma.toFixed(2)}</tspan></text>
-            {converted && <title>{singleTie ? "Converted from another published scale using a single tie point" : "Converted from another published scale through tie points"}</title>}
+            <text x={x + 24} y={p.ly + 4} className="datum-label">{label}<tspan className={singleTie ? "datum-age weak" : "datum-age"} dx={6}>{pinned ? "=" : converted ? "≈" : ""}{p.ma.toFixed(2)}</tspan></text>
+            {converted && <title>{pinned ? `Pinned: the source puts it exactly at the ${nameOf(r!.pinnedTo!).replace(/^Base of /, "base of ")}, so it takes that age` : singleTie ? "Converted from another published scale using a single tie point" : "Converted from another published scale through tie points"}</title>}
           </g>,
         );
       }
@@ -256,6 +274,27 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
           <path d={d} className="curve-line" />
         </g>,
       );
+      if (hover !== null && hover >= view.from && hover <= view.to) {
+        // Value at the hovered age: linear between the two nearest samples, or "no samples" across a gap.
+        let i = 0, j = inView.length - 1;
+        while (j - i > 1) { const m = (i + j) >> 1; if (inView[m][0] <= hover) i = m; else j = m; }
+        const a = inView[i], b = inView[j];
+        const hy = y(hover);
+        if (a && b && a[0] <= hover && b[0] >= hover && b[0] - a[0] <= 0.05) {
+          const v = a[0] === b[0] ? a[1] : a[1] + ((hover - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+          const px = sx(v), right = px < x + w / 2;
+          const label = `${v.toFixed(2)}‰`;
+          body.push(
+            <g key="readout" className="readout" pointerEvents="none">
+              <circle cx={px} cy={hy} r={3.5} />
+              <rect x={right ? px + 6 : px - 6 - label.length * 7} y={hy - 18} width={label.length * 7} height={15} rx={3} />
+              <text x={right ? px + 9 : px - 9} y={hy - 7} textAnchor={right ? "start" : "end"}>{label}</text>
+            </g>,
+          );
+        } else {
+          body.push(<text key="readout" x={x + w / 2} y={hy - 6} textAnchor="middle" className="readout-gap" pointerEvents="none">no samples</text>);
+        }
+      }
       for (const v of [lo, (lo + hi) / 2, hi]) {
         body.push(<text key={`ax-${v}`} x={sx(v)} y={plotTop + plotH + 18} textAnchor="middle" className="axis-label">{v}</text>);
       }
@@ -268,8 +307,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         <rect x={x} y={plotTop} width={w} height={plotH} className="column-frame" />
         <text x={x} y={HEAD - 24} className="column-head">
           {c.short && c.label.length * 7 > w ? c.short : c.label}
-          {c.type === "curve" && snap.series.get(c.series)?.warnings.some((w) => w.startsWith("single tie point")) && <tspan className="weak" dx={4}>≈</tspan>}
-          <title>{c.type === "curve" && snap.series.get(c.series)?.warnings.length ? `${c.label}: shifted onto this age model using a single tie point` : c.label}</title>
+          {c.type === "curve" && curveMark(c.series) && <tspan className="weak" dx={4}>{curveMark(c.series)!.glyph}</tspan>}
+          <title>{c.type === "curve" && curveMark(c.series) ? `${c.label}: ${curveMark(c.series)!.note}` : c.label}</title>
         </text>
         {c.type === "curve" && <text x={x} y={HEAD - 9} className="column-sub">{c.unit}{c.reversed ? ", reversed" : ""}</text>}
       </g>
@@ -284,7 +323,7 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         height={size.h}
         className="chart"
         role="group"
-        aria-label={`Columns from ${view.from.toFixed(2)} to ${view.to.toFixed(2)} Ma. Scroll or pinch to zoom, drag to pan.`}
+        aria-label={`Columns from ${view.from.toFixed(2)} to ${view.to.toFixed(2)} Ma. Scroll or drag to move through time; Ctrl or Command and scroll, or pinch, to zoom.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}

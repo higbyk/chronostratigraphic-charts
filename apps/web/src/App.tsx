@@ -3,6 +3,7 @@ import { Chart, clampView, type ColumnDef, type Selection, type View } from "./C
 import { Inspector } from "./Inspector.tsx";
 import { dataset, pickerModels, snapshot } from "./data.ts";
 import { useTweenedSnapshot } from "./tween.ts";
+import type { TieMode } from "@chrono/kernel";
 
 const COLUMNS: ColumnDef[] = [
   { id: "epoch", label: "Epoch", type: "intervals", scheme: "scheme:ics", rank: "Epoch", weight: 0.8 },
@@ -40,6 +41,7 @@ function readHash() {
     view: p.get("from") && p.get("to") ? clampView({ from: Number(p.get("from")), to: Number(p.get("to")) }) : PRESETS[0].view,
     selection: kind && rest.length ? ({ kind, id: rest.join(":") } as Selection) : null,
     hidden: p.get("hide")?.split(",").filter(Boolean) ?? null,
+    ties: (p.get("ties") === "reversals" ? "reversals" : "all") as TieMode,
   };
 }
 
@@ -52,9 +54,10 @@ export function App() {
   const [selection, setSelection] = useState<Selection>(initial.selection);
   const [hidden, setHidden] = useState<string[]>(() => initial.hidden ?? (matchMedia(NARROW).matches ? ["epoch", "d18o"] : []));
   const [sheetOpen, setSheetOpen] = useState(Boolean(initial.selection));
+  const [ties, setTies] = useState<TieMode>(initial.ties);
 
-  const snap = useMemo(() => snapshot(model, region), [model, region]);
-  const compareSnap = useMemo(() => (compare ? snapshot(compare, region) : undefined), [compare, region]);
+  const snap = useMemo(() => snapshot(model, region, ties), [model, region, ties]);
+  const compareSnap = useMemo(() => (compare ? snapshot(compare, region, ties) : undefined), [compare, region, ties]);
   const display = useTweenedSnapshot(snap);
   const columns = COLUMNS.filter((c) => !hidden.includes(c.id));
 
@@ -67,8 +70,9 @@ export function App() {
     p.set("to", view.to.toFixed(3));
     if (selection) p.set("sel", `${selection.kind}:${selection.id}`);
     if (hidden.length) p.set("hide", hidden.join(","));
+    if (ties !== "all") p.set("ties", ties);
     history.replaceState(null, "", `#${p.toString()}`);
-  }, [model, region, compare, view, selection, hidden]);
+  }, [model, region, compare, view, selection, hidden, ties]);
 
   // Smoothly move the view for presets and zoom buttons (drag and wheel update it directly).
   const anim = useRef(0);
@@ -164,7 +168,7 @@ export function App() {
           onSelect={select}
         />
         <aside className={sheetOpen ? "inspector open" : "inspector"} aria-label="Details">
-          <Inspector snap={snap} model={model} region={region} selection={selection} onSelect={select} />
+          <Inspector snap={snap} model={model} region={region} ties={ties} onTies={setTies} selection={selection} onSelect={select} />
           <footer className="about">
             Proof of concept on open data: ICS chart data (CC BY 4.0), GTS2012 and CK95 polarity scales, Wade et al. 2011 zones, CENOGRID isotopes.
             Code under AGPL-3.0; project data under CC BY 4.0.{" "}

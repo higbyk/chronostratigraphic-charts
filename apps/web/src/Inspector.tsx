@@ -4,7 +4,7 @@
  * With nothing selected it shows the checks for the current age model.
  */
 import type { ReactNode } from "react";
-import type { Resolved, Step } from "@chrono/kernel";
+import type { Resolved, Step, TieMode } from "@chrono/kernel";
 import { acrossModels, dataset, fmtMa, horizonOf, humanize, nameOf, sourceOf, unitOf, type Snapshot } from "./data.ts";
 import type { Selection } from "./Chart.tsx";
 
@@ -12,6 +12,8 @@ interface Props {
   snap: Snapshot;
   model: string;
   region: string;
+  ties: TieMode;
+  onTies: (t: TieMode) => void;
   selection: Selection;
   onSelect: (s: Selection) => void;
 }
@@ -48,6 +50,12 @@ function Age({ r, label }: { r: Resolved; label?: ReactNode }) {
       ) : (
         <p className="age missing">No age under this model and region</p>
       )}
+      {r.pinnedTo && (
+        <p className="pinned">
+          Pinned to the {nameOf(r.pinnedTo).replace(/^Base of /, "base of ")}. The source places this horizon exactly there, so it takes that age
+          and has no independent calibration under this age model.
+        </p>
+      )}
       {r.trace.length > 0 && <Trace steps={r.trace} />}
       {r.warnings.map((w, i) => <p key={i} className="warning">{humanize(w)}</p>)}
       {r.alternatives.length > 0 && (
@@ -67,8 +75,8 @@ function Age({ r, label }: { r: Resolved; label?: ReactNode }) {
   );
 }
 
-function AcrossModels({ horizon, region, model }: { horizon: string; region: string; model: string }) {
-  const rows = acrossModels(horizon, region).filter((x) => x.r.ma !== undefined);
+function AcrossModels({ horizon, region, model, ties }: { horizon: string; region: string; model: string; ties: TieMode }) {
+  const rows = acrossModels(horizon, region, ties).filter((x) => x.r.ma !== undefined);
   if (rows.length < 2) return null;
   return (
     <details className="across">
@@ -87,12 +95,23 @@ function AcrossModels({ horizon, region, model }: { horizon: string; region: str
   );
 }
 
-function Checks({ snap, model, onSelect }: { snap: Snapshot; model: string; onSelect: Props["onSelect"] }) {
+function Checks({ snap, model, ties, onTies, onSelect }: { snap: Snapshot; model: string; ties: TieMode; onTies: Props["onTies"]; onSelect: Props["onSelect"] }) {
   return (
     <>
       <h2>Checks under {nameOf(model)}</h2>
       <p className="hint">Select a boundary, zone, datum or curve to see where its age comes from.</p>
-      <p className="hint">An age marked ≈ was converted from another published scale through tie points; red means only one tie point was available.</p>
+      <p className="hint">
+        An age marked ≈ was converted from another published scale through tie points; red means only one tie point was available.
+        An age marked = is pinned: the source puts it exactly at a tie point, so it takes that point's age.
+        A curve marked ≠ could not be converted and is shown on its own published ages.
+      </p>
+      <label className="setting">
+        <span>Tie points for converted ages</span>
+        <select value={ties} onChange={(e) => onTies(e.target.value as TieMode)}>
+          <option value="all">Reversals, plus boundaries the authors placed</option>
+          <option value="reversals">Polarity reversals only</option>
+        </select>
+      </label>
       <h3>Consistency</h3>
       {snap.violations.length === 0 ? (
         <p className="ok">No conflicts. Every zone and stage is the right way up, and every stated rule holds.</p>
@@ -130,8 +149,8 @@ function Checks({ snap, model, onSelect }: { snap: Snapshot; model: string; onSe
   );
 }
 
-export function Inspector({ snap, model, region, selection, onSelect }: Props) {
-  if (!selection) return <Checks snap={snap} model={model} onSelect={onSelect} />;
+export function Inspector({ snap, model, region, ties, onTies, selection, onSelect }: Props) {
+  if (!selection) return <Checks snap={snap} model={model} ties={ties} onTies={onTies} onSelect={onSelect} />;
   const back = <button className="back" onClick={() => onSelect(null)}>Back to checks</button>;
 
   if (selection.kind === "unit") {
@@ -152,7 +171,7 @@ export function Inspector({ snap, model, region, selection, onSelect }: Props) {
         <Age r={r.base} label={<button className="link" onClick={() => onSelect({ kind: "horizon", id: u.base })}>{nameOf(u.base)}</button>} />
         <Age r={r.top} label={<button className="link" onClick={() => onSelect({ kind: "horizon", id: u.top })}>{nameOf(u.top)}</button>} />
         {r.base.ma !== undefined && r.top.ma !== undefined && <p className="meta">Duration {(r.base.ma - r.top.ma).toFixed(3)} Myr</p>}
-        <AcrossModels horizon={u.base} region={region} model={model} />
+        <AcrossModels horizon={u.base} region={region} model={model} ties={ties} />
       </>
     );
   }
@@ -178,7 +197,7 @@ export function Inspector({ snap, model, region, selection, onSelect }: Props) {
             <ul>{cals.map((c) => <li key={c.id}>{c.note ? humanize(c.note) : humanize(c.id)} (<SourceLink id={c.source} />)</li>)}</ul>
           </div>
         )}
-        <AcrossModels horizon={h.id} region={region} model={model} />
+        <AcrossModels horizon={h.id} region={region} model={model} ties={ties} />
       </>
     );
   }

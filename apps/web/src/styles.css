@@ -136,6 +136,10 @@ button, select, input, summary { font: inherit; color: inherit; }
 .chart .curve-line { fill: none; stroke: var(--magnetite); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart .curve.selected .curve-line { stroke-width: 1.8; }
 
+.chart .readout circle { fill: var(--magnetite); stroke: var(--slab); stroke-width: 1.5; }
+.chart .readout rect { fill: var(--slab); fill-opacity: 0.9; }
+.chart .readout text { font: 600 12px var(--narrow); fill: var(--magnetite); }
+.chart .readout-gap { font: italic 12px var(--narrow); fill: var(--quiet); }
 .chart .hover line { stroke: var(--magnetite); stroke-width: 0.8; stroke-dasharray: 2 3; }
 .chart .hover rect { fill: var(--magnetite); }
 .chart .hover text { font: 600 12px var(--narrow); fill: var(--slab); }
@@ -155,6 +159,9 @@ button, select, input, summary { font: inherit; color: inherit; }
 .inspector p { margin: 6px 0; }
 .inspector .meta, .inspector .hint { color: var(--quiet); }
 .inspector .hint { font-size: 13px; }
+.inspector .pinned { padding: 8px 10px; border-left: 3px solid var(--magnetite); background: var(--magnetite-wash); font-size: 13px; border-radius: 0 4px 4px 0; }
+.inspector .setting { display: grid; gap: 3px; margin: 10px 0 4px; font-size: 13px; color: var(--quiet); }
+.inspector .setting select { padding: 5px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--slab); color: var(--graphite); font-size: 13px; }
 .inspector .gssp-note { padding: 8px 10px; background: var(--core); border-radius: 6px; font-size: 13px; }
 .inspector .age { margin: 2px 0 6px; font-size: 14px; }
 .inspector .age-value { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }

@@ -59,17 +59,19 @@ Run 2 — add Wade et al.'s own P/E and E/O placements as tie points:
 | Zone base | Datum | CK95 age (Ma) | GTS2012 age (Ma) | How |
 | --- | --- | ---: | ---: | --- |
 | P5 | Top of Globanomalina pseudomenardii | 55.9 | 57.090 | linear between ties ics:base-Ypresian and gpts:base-C24r (0.99 of the way) |
-| E1 | Base of Acarinina sibaiyaensis | 55.5 | 56.000 | linear between ties gpts:base-C24n.3n and ics:base-Ypresian (1 of the way) |
+| E1 | Base of Acarinina sibaiyaensis | 55.5 | 56.000 | pinned to ics:base-Ypresian: in frame:wade2011 it sits exactly at that horizon, so it takes that horizon's age and has no independent calibration in model:gts2012 |
 | E2 | Base of Pseudohastigerina wilcoxensis | 55.4 | 55.906 | linear between ties gpts:base-C24n.3n and ics:base-Ypresian (0.954 of the way) |
 | E3 | Top of Morozovella velascoensis | 54.5 | 55.063 | linear between ties gpts:base-C24n.3n and ics:base-Ypresian (0.536 of the way) |
 | E4 | Base of Morozovella formosa | 54 | 54.595 | linear between ties gpts:base-C24n.3n and ics:base-Ypresian (0.303 of the way) |
-| O1 | Top of Hantkenina alabamensis | 33.7 | 33.900 | linear between ties gpts:base-C13n and ics:base-Rupelian (1 of the way) |
+| O1 | Top of Hantkenina alabamensis | 33.7 | 33.900 | pinned to ics:base-Rupelian: in frame:wade2011 it sits exactly at that horizon, so it takes that horizon's age and has no independent calibration in model:gts2012 |
 
 No constraint violations.
 
+With ties: "reversals", the API reproduces run 1's violation; by default base E1 is reported as pinned to base Ypresian.
+
 Trace for base E1 in run 2:
 - pf:B-Acarinina_sibaiyaensis = 55.5 Ma in frame:wade2011 [src:wade2011]
-- re-aged to 56 Ma: linear between ties gpts:base-C24n.3n and ics:base-Ypresian (1 of the way)
+- re-aged to 56 Ma: pinned to ics:base-Ypresian: in frame:wade2011 it sits exactly at that horizon, so it takes that horizon's age and has no independent calibration in model:gts2012
 
 ## 2b. A diachronous datum: base of Globorotalia truncatulinoides
 | Requested region | Age (Ma) | Resolution |

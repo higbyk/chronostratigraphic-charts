@@ -33,11 +33,21 @@ export interface Resolved {
   trace: Step[];
   warnings: string[];
   alternatives: Resolved[];
+  /** Set when a converted age lands exactly on a tie point: the horizon takes that tie's age and has no independent calibration in this model. */
+  pinnedTo?: Id;
 }
+
+/**
+ * Which horizons may serve as tie points when converting between frames.
+ * "all": any horizon a frame dates (reversals, plus boundaries and events the authors placed).
+ * "reversals": polarity reversals only — the classic within-chron interpolation.
+ */
+export type TieMode = "all" | "reversals";
 
 export interface ResolveOptions {
   model: Id;
   region?: Id; // default "region:global"
+  ties?: TieMode; // default "all"
 }
 
 interface Ctx {
@@ -45,6 +55,7 @@ interface Ctx {
   region: Id;
   stack: Set<Id>; // cycle guard
   blockFrames: Set<Id>; // frames we may not convert from (guards tie-point recursion)
+  ties: TieMode;
 }
 
 export class Kernel {
@@ -142,8 +153,11 @@ export class Kernel {
   }
 
   resolve(h: Id, opts: ResolveOptions): Resolved {
-    const model = this.get<AgeModel>(opts.model);
-    return this.resolveIn(h, { model, region: opts.region ?? "region:global", stack: new Set(), blockFrames: new Set() });
+    return this.resolveIn(h, this.ctx(opts));
+  }
+
+  private ctx(opts: ResolveOptions, stack: Id[] = []): Ctx {
+    return { model: this.get<AgeModel>(opts.model), region: opts.region ?? "region:global", stack: new Set(stack), blockFrames: new Set(), ties: opts.ties ?? "all" };
   }
 
   private resolveIn(h: Id, ctx: Ctx): Resolved {
@@ -176,7 +190,7 @@ export class Kernel {
         const r = this.evaluate(c, ctx);
         if (r.ma === undefined) { out.warnings.push(...r.warnings); continue; }
         if (out.ma === undefined) {
-          out.ma = r.ma; out.pm = r.pm; out.trace = r.trace; out.warnings.push(...r.warnings);
+          out.ma = r.ma; out.pm = r.pm; out.trace = r.trace; out.pinnedTo = r.pinnedTo; out.warnings.push(...r.warnings);
         } else {
           out.alternatives.push(r);
         }
@@ -219,6 +233,7 @@ export class Kernel {
       }
       out.ma = conv.ma;
       out.pm = p.pm !== undefined ? p.pm * conv.slope : undefined;
+      out.pinnedTo = conv.pinnedTo;
       out.trace.push({ what: `${c.horizon} = ${p.ma} Ma in ${p.frame}`, source: c.source });
       out.trace.push({ what: `re-aged to ${round(conv.ma)} Ma: ${conv.why}` });
       out.warnings.push(...conv.warnings);
@@ -258,6 +273,7 @@ export class Kernel {
     const inner: Ctx = { ...ctx, stack: new Set(ctx.stack), blockFrames: new Set([...ctx.blockFrames, frameId]) };
     const out: Tie[] = [];
     for (const [h, a] of this.frameAnchors(frameId)) {
+      if (ctx.ties === "reversals" && this.get<{ kind: string }>(h).kind !== "reversal") continue;
       const r = this.resolveIn(h, inner);
       if (r.ma !== undefined) out.push({ from: a.ma, to: r.ma, horizon: h });
     }
@@ -274,8 +290,7 @@ export class Kernel {
    * Comparing this with `resolve` shows where a chart's stated age and its own evidence disagree.
    */
   evidence(h: Id, opts: ResolveOptions): (Resolved & { calibration: Id })[] {
-    const model = this.get<AgeModel>(opts.model);
-    const ctx: Ctx = { model, region: opts.region ?? "region:global", stack: new Set([h]), blockFrames: new Set() };
+    const ctx = this.ctx(opts, [h]);
     const chain = this.regionChain(ctx.region);
     return (this.calsByHorizon.get(h) ?? [])
       .filter((c) => chain.includes(c.region))
@@ -293,7 +308,7 @@ export class Kernel {
     const s = this.get<Series>(seriesId);
     const model = this.get<AgeModel>(opts.model);
     if (model.frames.includes(s.frame)) return { points: s.points, why: `native frame ${s.frame} is part of the model`, warnings: [] };
-    const ctx: Ctx = { model, region: opts.region ?? "region:global", stack: new Set(), blockFrames: new Set() };
+    const ctx = this.ctx(opts);
     const warnings = new Set<string>();
     let why = "";
     const pts: [number, number][] = [];
@@ -334,12 +349,17 @@ export class Kernel {
 }
 
 interface Tie { from: number; to: number; horizon: Id }
-interface Conversion { ma?: number; slope: number; why: string; warnings: string[] }
+interface Conversion { ma?: number; slope: number; why: string; warnings: string[]; pinnedTo?: Id }
 
 /** Map an age from a foreign frame into the model using tie points (see file header). */
 function convertWithTies(ma: number, t: Tie[], frameId: Id, modelId: Id): Conversion {
   const warnings: string[] = [];
   if (t.length === 0) return { slope: 1, why: `no tie points between ${frameId} and ${modelId}`, warnings };
+  // Exactly on a tie point: the horizon is equated with it, not independently placed.
+  const at = t.find((x) => Math.abs(x.from - ma) < 1e-9);
+  if (at) {
+    return { ma: at.to, slope: 1, why: `pinned to ${at.horizon}: in ${frameId} it sits exactly at that horizon, so it takes that horizon's age and has no independent calibration in ${modelId}`, warnings, pinnedTo: at.horizon };
+  }
   if (t.length === 1) {
     const d = t[0].to - t[0].from;
     warnings.push(`single tie point (${t[0].horizon}); applied a constant ${d >= 0 ? "+" : ""}${round(d)} Myr shift`);

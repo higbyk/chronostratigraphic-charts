@@ -105,6 +105,12 @@ const e1 = r2.kk.resolve("pf:B-Acarinina_sibaiyaensis", { model: "model:gts2012"
 assert.equal(round(e1.ma!), 56);
 const o1 = r2.kk.resolve("pf:T-Hantkenina_alabamensis", { model: "model:gts2012", region: "region:low-latitude" });
 assert.equal(round(o1.ma!), 33.9);
+assert.equal(e1.pinnedTo, "ics:base-Ypresian", "base E1 should be reported as pinned to base Ypresian");
+// The same comparison through the API: reversals-only tie points reproduce run 1 without editing the data.
+const viaOption = k.checkConstraints({ model: "model:gts2012", region: "region:low-latitude", ties: "reversals" });
+assert.equal(viaOption.length, 1);
+assert.match(viaOption[0].message, /older than ics:base-Ypresian/);
+log("\nWith ties: \"reversals\", the API reproduces run 1's violation; by default base E1 is reported as pinned to base Ypresian.");
 log("\nTrace for base E1 in run 2:");
 for (const s of e1.trace) log(`- ${s.what}${s.source ? ` [${s.source}]` : ""}`);
 

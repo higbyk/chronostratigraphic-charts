@@ -64,7 +64,10 @@ any competing answers.
 **Converting between frames.** An age published in a frame outside the model goes through tie
 points: horizons with an age in that frame that can also be resolved under the model. No ties → not
 converted, and the reader is told why. One tie → constant shift, with a warning. Two or more →
-linear interpolation between the nearest ties.
+linear interpolation between the nearest ties. An age that falls exactly on a tie point is
+reported as **pinned** to that horizon (`Resolved.pinnedTo`): it takes the horizon's age and has no
+independent calibration in the model. The `ties` option chooses which horizons may serve as tie
+points: `"all"` (default) or `"reversals"` (classic within-chron interpolation only).
 
 **Uncertainty** is propagated by simple rules (interpolated endpoint ±, quadrature with the
 calibration's own ±). A production version should use Monte Carlo sampling.

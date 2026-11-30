@@ -23,7 +23,11 @@ the Foundation publish openly.
 
 Ages published on another scale are re-aged through tie points by default. Any converted age is
 shown with "≈"; one resting on a single tie point is also shown in red. The inspector gives the full
-trace. Readers should never mistake a converted age for a published one.
+trace. Readers should never mistake a converted age for a published one. An age that lands exactly
+on a tie point is shown with "=" and called pinned. Readers can switch tie points between
+"reversals plus boundaries the authors placed" (default) and "polarity reversals only", which shows
+how sensitive converted ages are to that choice (for example, base E1 moves from 56.00 to 56.61 Ma
+under GTS2012 and conflicts with the base of the Eocene).
 
 ### 3. Uncertainty: simple rules now
 

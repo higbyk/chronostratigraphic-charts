@@ -3,7 +3,7 @@
  * resolved under one (age model, region) pair. Snapshots are cached; switching back is free.
  */
 import raw from "../../../data/paleogene.json";
-import { Kernel, type Dataset, type Horizon, type Resolved, type Source, type Unit } from "@chrono/kernel";
+import { Kernel, type Dataset, type Horizon, type Resolved, type Source, type TieMode, type Unit } from "@chrono/kernel";
 
 export const dataset = raw as unknown as Dataset;
 export const kernel = new Kernel(dataset);
@@ -37,11 +37,11 @@ export interface Snapshot {
 
 const cache = new Map<string, Snapshot>();
 
-export function snapshot(model: string, region: string): Snapshot {
-  const key = `${model}|${region}`;
+export function snapshot(model: string, region: string, ties: TieMode = "all"): Snapshot {
+  const key = `${model}|${region}|${ties}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const opts = { model, region };
+  const opts = { model, region, ties };
   const units = new Map(dataset.units.map((u) => [u.id, { base: kernel.resolve(u.base, opts), top: kernel.resolve(u.top, opts) }]));
   const horizons = new Map(dataset.horizons.map((h) => [h.id, kernel.resolve(h.id, opts)]));
   const series = new Map(dataset.series.map((s) => [s.id, kernel.resolveSeries(s.id, opts)]));
@@ -58,8 +58,8 @@ export function snapshot(model: string, region: string): Snapshot {
 }
 
 /** A horizon's age under every model in the picker — the "same boundary, every scale" view. */
-export function acrossModels(horizon: string, region: string) {
-  return pickerModels.map((m) => ({ model: m, r: kernel.resolve(horizon, { model: m.id, region }) }));
+export function acrossModels(horizon: string, region: string, ties: TieMode = "all") {
+  return pickerModels.map((m) => ({ model: m, r: kernel.resolve(horizon, { model: m.id, region, ties }) }));
 }
 
 export const fmtMa = (x: number | undefined, digits = 3) => (x === undefined ? "—" : x.toFixed(digits));
