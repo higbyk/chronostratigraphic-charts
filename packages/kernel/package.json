@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "description": "Calibration-first chronostratigraphy kernel: stores calibrations, resolves ages under a chosen age model",
-  "exports": { ".": "./src/index.ts" },
+  "license": "AGPL-3.0-or-later",
+  "author": "Kevin Higby",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "node test/three-cases.ts",
     "report": "node test/three-cases.ts --report",

@@ -24,6 +24,8 @@ const PRESETS: { label: string; view: View }[] = [
 ];
 
 const NARROW = "(max-width: 760px)";
+/** Decision 1 (docs/decisions.md): newest ICS boundaries + the newest open polarity scale, labelled as mixed. */
+const DEFAULT_MODEL = "model:mixed-2026-gpts2012";
 const strip = (id: string, prefix: string) => id.replace(`${prefix}:`, "");
 
 /** Everything that defines the current view lives in the URL, so any view can be shared as a link. */
@@ -32,7 +34,7 @@ function readHash() {
   const sel = p.get("sel");
   const [kind, ...rest] = sel ? sel.split(":") : [];
   return {
-    model: p.get("model") ? `model:${p.get("model")}` : "model:gts2012",
+    model: p.get("model") ? `model:${p.get("model")}` : DEFAULT_MODEL,
     region: p.get("region") ? `region:${p.get("region")}` : "region:low-latitude",
     compare: p.get("compare") ? `model:${p.get("compare")}` : "",
     view: p.get("from") && p.get("to") ? clampView({ from: Number(p.get("from")), to: Number(p.get("to")) }) : PRESETS[0].view,
@@ -164,7 +166,8 @@ export function App() {
         <aside className={sheetOpen ? "inspector open" : "inspector"} aria-label="Details">
           <Inspector snap={snap} model={model} region={region} selection={selection} onSelect={select} />
           <footer className="about">
-            Proof of concept on open data: ICS chart data (CC BY 4.0), GTS2012 and CK95 polarity scales, Wade et al. 2011 zones, CENOGRID isotopes.{" "}
+            Proof of concept on open data: ICS chart data (CC BY 4.0), GTS2012 and CK95 polarity scales, Wade et al. 2011 zones, CENOGRID isotopes.
+            Code under AGPL-3.0; project data under CC BY 4.0.{" "}
             <a href="https://github.com/higbyk/chronostratigraphic-charts" target="_blank" rel="noreferrer">Code, data and sources</a>
           </footer>
         </aside>

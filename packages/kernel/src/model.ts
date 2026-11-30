@@ -44,6 +44,8 @@ export interface Region {
   id: Id;
   name: string;
   parent?: Id; // undefined only for "region:global"
+  /** Optional paleolatitude band in degrees [south, north]; diachrony is often latitudinal (decision 5). */
+  latitudeBand?: [number, number];
 }
 
 /** A classification system: ICS chronostratigraphy, a GPTS, a biozonation, a regional stage scheme. */

@@ -127,6 +127,7 @@ button, select, input, summary { font: inherit; color: inherit; }
 .chart .datum-leader { fill: none; stroke: var(--siltstone); stroke-width: 0.8; }
 .chart .datum-label { font: 12.5px var(--narrow); fill: var(--graphite); }
 .chart .datum-age { fill: var(--quiet); }
+.chart .datum-age.weak, .chart .column-head .weak { fill: var(--hematite); }
 .chart .datum:hover .datum-label { fill: var(--magnetite); }
 .chart .datum.selected .datum-label { fill: var(--magnetite); font-weight: 600; }
 .chart .datum.selected .datum-tick { stroke: var(--magnetite); stroke-width: 3; }

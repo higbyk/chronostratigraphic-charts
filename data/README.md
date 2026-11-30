@@ -30,4 +30,8 @@ cd .. && pip install rdflib && python3 -I data/build/build_data.py ext data/pale
 | *G. truncatulinoides* regional ages | pforams@mikrotax; Dowsett 1988, doi:10.1594/PANGAEA.726853 | Site terms; CC BY | Frames not stated; taken as published |
 | Benthic δ13C and δ18O | CENOGRID, Westerhold et al. 2020, doi:10.1594/PANGAEA.917660 | CC BY 4.0 | Copy bundled with Pyleoclim; fetch from PANGAEA for production |
 
-Data keeps its original licence regardless of the code licence.
+## Licence
+
+The dataset's structure, encodings and values derived in this project (for example the CIE onset
+bracketed from CENOGRID) are licensed under [CC BY 4.0](LICENSE). Each third-party value keeps the
+licence of its source, listed above. The code that builds and reads the data is under AGPL-3.0.

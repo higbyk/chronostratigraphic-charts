@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Interactive chronostratigraphic charts built on a calibration-first data kernel",
-  "workspaces": ["packages/*", "apps/*"],
+  "license": "AGPL-3.0-or-later",
+  "author": "Kevin Higby",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
@@ -12,7 +17,9 @@
     "typecheck": "tsc -p packages/kernel && tsc -p apps/web",
     "check": "npm run typecheck && npm test && npm run build"
   },
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "~5.9.3"

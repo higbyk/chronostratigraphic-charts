@@ -205,6 +205,10 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         for (let i = placed.length - 1; i >= 0; i--) { placed[i].ly = Math.min(placed[i].ly, next); next = placed[i].ly - 16; }
       }
       for (const p of placed) {
+        // Decision 2: ages re-aged from another published scale carry a visible "≈"; a single tie point is flagged.
+        const r = snap.horizons.get(p.h.id);
+        const converted = r?.trace.some((t) => t.what.startsWith("re-aged")) ?? false;
+        const singleTie = r?.warnings.some((w) => w.startsWith("single tie point")) ?? false;
         const sel = selected("horizon", p.h.id);
         const s = { kind: "horizon", id: p.h.id } as const;
         const label = p.h.bioevent
@@ -215,7 +219,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
             <rect x={x} y={p.ly - 9} width={w} height={16} className="hit" />
             <line x1={x} x2={x + 14} y1={p.py} y2={p.py} className="datum-tick" />
             <path d={`M${x + 14} ${p.py}L${x + 20} ${p.ly}`} className="datum-leader" />
-            <text x={x + 24} y={p.ly + 4} className="datum-label">{label}<tspan className="datum-age" dx={6}>{p.ma.toFixed(2)}</tspan></text>
+            <text x={x + 24} y={p.ly + 4} className="datum-label">{label}<tspan className={singleTie ? "datum-age weak" : "datum-age"} dx={6}>{converted ? "≈" : ""}{p.ma.toFixed(2)}</tspan></text>
+            {converted && <title>{singleTie ? "Converted from another published scale using a single tie point" : "Converted from another published scale through tie points"}</title>}
           </g>,
         );
       }
@@ -261,7 +266,11 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         <rect x={x} y={plotTop} width={w} height={plotH} className={c.type === "intervals" ? "column-bg nodata" : "column-bg"} />
         <g clipPath={`url(#${clip})`}>{body}</g>
         <rect x={x} y={plotTop} width={w} height={plotH} className="column-frame" />
-        <text x={x} y={HEAD - 24} className="column-head">{c.short && c.label.length * 7 > w ? c.short : c.label}<title>{c.label}</title></text>
+        <text x={x} y={HEAD - 24} className="column-head">
+          {c.short && c.label.length * 7 > w ? c.short : c.label}
+          {c.type === "curve" && snap.series.get(c.series)?.warnings.some((w) => w.startsWith("single tie point")) && <tspan className="weak" dx={4}>≈</tspan>}
+          <title>{c.type === "curve" && snap.series.get(c.series)?.warnings.length ? `${c.label}: shifted onto this age model using a single tie point` : c.label}</title>
+        </text>
         {c.type === "curve" && <text x={x} y={HEAD - 9} className="column-sub">{c.unit}{c.reversed ? ", reversed" : ""}</text>}
       </g>
     );

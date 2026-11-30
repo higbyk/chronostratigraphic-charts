@@ -92,6 +92,7 @@ function Checks({ snap, model, onSelect }: { snap: Snapshot; model: string; onSe
     <>
       <h2>Checks under {nameOf(model)}</h2>
       <p className="hint">Select a boundary, zone, datum or curve to see where its age comes from.</p>
+      <p className="hint">An age marked ≈ was converted from another published scale through tie points; red means only one tie point was available.</p>
       <h3>Consistency</h3>
       {snap.violations.length === 0 ? (
         <p className="ok">No conflicts. Every zone and stage is the right way up, and every stated rule holds.</p>
