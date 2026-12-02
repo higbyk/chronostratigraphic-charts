@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import type { Resolved, Step, TieMode } from "@chrono/kernel";
-import { acrossModels, dataset, fmtMa, horizonOf, humanize, nameOf, sourceOf, unitOf, type Snapshot } from "./data.ts";
+import { acrossModels, dataset, fmtMa, horizonOf, humanize, nameOf, schemeOf, sourceOf, unitOf, type Snapshot } from "./data.ts";
 import type { Selection } from "./Chart.tsx";
 
 interface Props {
@@ -95,6 +95,20 @@ function AcrossModels({ horizon, region, model, ties }: { horizon: string; regio
   );
 }
 
+/** Where a column comes from: its path in the source, its notes (often the references), and the source. */
+function SchemeAbout({ id }: { id: string }) {
+  const s = schemeOf(id);
+  if (!s || (!s.notes && !s.path)) return null;
+  return (
+    <details className="across">
+      <summary>About this column</summary>
+      {s.path && <p className="meta">{[...s.path, s.name].join(" › ")}</p>}
+      {s.notes && <p className="notes">{s.notes}</p>}
+      <p className="meta">Source: <SourceLink id={s.source} /></p>
+    </details>
+  );
+}
+
 function Checks({ snap, model, ties, onTies, onSelect }: { snap: Snapshot; model: string; ties: TieMode; onTies: Props["onTies"]; onSelect: Props["onSelect"] }) {
   return (
     <>
@@ -150,19 +164,28 @@ function Checks({ snap, model, ties, onTies, onSelect }: { snap: Snapshot; model
 }
 
 export function Inspector({ snap, model, region, ties, onTies, selection, onSelect }: Props) {
-  if (!selection) return <Checks snap={snap} model={model} ties={ties} onTies={onTies} onSelect={onSelect} />;
+  // A selection from a shared link may point at data that hasn't loaded yet: show the checks meanwhile.
+  const known = selection && (selection.kind === "unit" ? unitOf(selection.id) : selection.kind === "horizon" ? horizonOf(selection.id) : dataset.series.find((x) => x.id === selection.id));
+  if (!selection || !known) return <Checks snap={snap} model={model} ties={ties} onTies={onTies} onSelect={onSelect} />;
   const back = <button className="back" onClick={() => onSelect(null)}>Back to checks</button>;
 
   if (selection.kind === "unit") {
     const u = unitOf(selection.id)!;
     const r = snap.units.get(u.id)!;
-    const scheme = dataset.schemes.find((s) => s.id === u.scheme)!;
+    const scheme = schemeOf(u.scheme)!;
+    const parent = u.parent ? unitOf(u.parent) : undefined;
     const gssp = horizonOf(u.base)?.gssp;
     return (
       <>
         {back}
         <h2>{u.name}</h2>
-        <p className="meta">{u.rank} in {scheme.name}{u.attributes?.polarity ? `, ${u.attributes.polarity === "N" ? "normal" : "reversed"} polarity` : ""}</p>
+        <p className="meta">
+          {u.rank === "Unit" ? "Unit" : u.rank} in {scheme.name}
+          {parent && <>, within <button className="link" onClick={() => onSelect({ kind: "unit", id: parent.id })}>{parent.name}</button></>}
+          {u.attributes?.polarity ? `, ${u.attributes.polarity === "N" ? "normal" : "reversed"} polarity` : ""}
+          {u.attributes?.lithology ? `. Lithology: ${String(u.attributes.lithology).toLowerCase()}` : ""}
+          {scheme.region !== "region:global" && <>. Region: {nameOf(scheme.region)}</>}
+        </p>
         {gssp && (
           <p className="gssp-note">
             {gssp.ratified ? "Base defined by a ratified GSSP" : "Base GSSP not yet ratified"}: {gssp.locality.replace(/,(?=\S)/g, ", ").replace(/\.$/, "")}{gssp.level ? `, ${gssp.level.replace(/\.$/, "")}` : ""}.
@@ -172,6 +195,7 @@ export function Inspector({ snap, model, region, ties, onTies, selection, onSele
         <Age r={r.top} label={<button className="link" onClick={() => onSelect({ kind: "horizon", id: u.top })}>{nameOf(u.top)}</button>} />
         {r.base.ma !== undefined && r.top.ma !== undefined && <p className="meta">Duration {(r.base.ma - r.top.ma).toFixed(3)} Myr</p>}
         <AcrossModels horizon={u.base} region={region} model={model} ties={ties} />
+        <SchemeAbout id={u.scheme} />
       </>
     );
   }
@@ -198,6 +222,7 @@ export function Inspector({ snap, model, region, ties, onTies, selection, onSele
           </div>
         )}
         <AcrossModels horizon={h.id} region={region} model={model} ties={ties} />
+        {h.scheme && <SchemeAbout id={h.scheme} />}
       </>
     );
   }

@@ -5,7 +5,8 @@ under the age model you choose. Stages, polarity chrons, biozones, datums and is
 by side; select any of them to see exactly where its age comes from.
 
 This is a proof of concept covering the Paleogene, built on open data (ICS chart data, the GTS2012 and
-CK95 polarity scales, Wade et al. 2011 planktic foraminiferal zones, CENOGRID isotopes).
+CK95 polarity scales, Wade et al. 2011 planktic foraminiferal zones, CENOGRID isotopes, and Geoscience
+Australia's zonations and basin lithostratigraphy).
 
 ![Paleocene–Eocene columns resolved under GTS2012](docs/paleocene-eocene-gts2012.png)
 
@@ -15,13 +16,15 @@ CK95 polarity scales, Wade et al. 2011 planktic foraminiferal zones, CENOGRID is
 - **Select anything** to see its age, uncertainty, the chain of calibrations and sources behind it, competing calibrations, and the same horizon under every other age model.
 - **Check the chart against itself**: each GSSP's defining marker is resolved independently and compared with the age the chart states, and stated rules (such as "Zone E1 is Eocene") are checked under every model.
 - **Respect regions**: diachronous datums return regional ages rather than an invented global one.
-- **Share a view**: the URL holds the age model, region, time range and selection.
+- **Add Australian columns**: 276 Geoscience Australia zonations and basin lithostratigraphies, loaded on demand from the Columns menu, each converted through its own datapack's stage boundaries.
+- **Share a view**: the URL holds the age model, region, time range, columns and selection.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
 | [`packages/kernel`](packages/kernel) | The data model and resolver. No dependencies; runs in Node and the browser |
+| [`packages/importers`](packages/importers) | Importers for external formats; first, TimeScale Creator datapacks (plain text) |
 | [`apps/web`](apps/web) | The interactive chart (Vite, React, TypeScript) |
 | [`data`](data) | The dataset, its build script, and sources and licences |
 | [`docs`](docs) | [Data model](docs/data-model.md), [decisions](docs/decisions.md) and the [proof report](docs/proof-report.md) |
@@ -44,7 +47,8 @@ npm run check      # type-check, test and build
 - [x] Web demo: zoomable columns, age model and region switching, traces, GSSP and consistency checks
 - [ ] A nannofossil zonation and Wade et al. 2011 astronomical ages, to show competing calibrations
 - [ ] Verify the two secondary sources (CK95 via Wikipedia; Macrostrat's C6Cn.2n value)
-- [ ] TimeScale Creator datapack importer
+- [x] TimeScale Creator datapack importer, and Geoscience Australia's Australian zonations and basin lithostratigraphy
+- [ ] Import sea-level sequences and point curves from datapacks
 - [ ] Depth-based positions for sections and cores, and aligning several sections against each other (after the first release)
 - [ ] Researcher feedback on how regions should be defined
 

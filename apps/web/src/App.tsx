@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chart, clampView, type ColumnDef, type Selection, type View } from "./Chart.tsx";
 import { Inspector } from "./Inspector.tsx";
-import { dataset, pickerModels, snapshot } from "./data.ts";
+import { ColumnPicker } from "./ColumnPicker.tsx";
+import { dataset, isLoaded, loadExtension, pickerModels, schemeOf, snapshot } from "./data.ts";
 import { useTweenedSnapshot } from "./tween.ts";
 import type { TieMode } from "@chrono/kernel";
 
@@ -10,7 +11,7 @@ const COLUMNS: ColumnDef[] = [
   { id: "stage", label: "Stage", type: "intervals", scheme: "scheme:ics", rank: "Age", showAges: true, weight: 1.1 },
   { id: "polarity", label: "Polarity", short: "Pol.", type: "intervals", scheme: "scheme:gpts", style: "polarity", weight: 0.8 },
   { id: "zones", label: "Foram zones", short: "Zones", type: "intervals", scheme: "scheme:wade2011", weight: 0.8 },
-  { id: "datums", label: "Datums", type: "points", kinds: ["bioevent", "chemo-event"], weight: 2.8 },
+  { id: "datums", label: "Datums", type: "points", kinds: ["bioevent", "chemo-event"], includeSchemes: ["scheme:wade2011"], weight: 2.8 },
   { id: "d13c", label: "Benthic δ13C", short: "δ13C", unit: "‰ VPDB", type: "curve", series: "series:cenogrid-d13c", weight: 1.1 },
   { id: "d18o", label: "Benthic δ18O", short: "δ18O", unit: "‰ VPDB", type: "curve", series: "series:cenogrid-d18o", reversed: true, weight: 1.1 },
 ];
@@ -29,6 +30,18 @@ const NARROW = "(max-width: 760px)";
 const DEFAULT_MODEL = "model:mixed-2026-gpts2012";
 const strip = (id: string, prefix: string) => id.replace(`${prefix}:`, "");
 
+/** A column for any scheme: intervals when it has units (formations for lithostratigraphy), otherwise its datums. */
+function schemeColumn(id: string): ColumnDef | null {
+  const s = schemeOf(id);
+  if (!s) return null;
+  const region = dataset.regions.find((r) => r.id === s.region)?.name;
+  const sub = region && region !== "Australia" ? region : s.kind === "biostratigraphic" ? "Australia" : undefined;
+  const hasUnits = dataset.units.some((u) => u.scheme === id);
+  return hasUnits
+    ? { id, label: s.name, sub, type: "intervals", scheme: id, rank: s.ranks.includes("Unit") ? "Unit" : undefined, weight: 0.9 }
+    : { id, label: s.name, sub, type: "points", kinds: [], scheme: id, weight: 1.8 };
+}
+
 /** Everything that defines the current view lives in the URL, so any view can be shared as a link. */
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -42,6 +55,7 @@ function readHash() {
     selection: kind && rest.length ? ({ kind, id: rest.join(":") } as Selection) : null,
     hidden: p.get("hide")?.split(",").filter(Boolean) ?? null,
     ties: (p.get("ties") === "reversals" ? "reversals" : "all") as TieMode,
+    extra: p.get("add")?.split("|").filter(Boolean) ?? [],
   };
 }
 
@@ -55,11 +69,23 @@ export function App() {
   const [hidden, setHidden] = useState<string[]>(() => initial.hidden ?? (matchMedia(NARROW).matches ? ["epoch", "d18o"] : []));
   const [sheetOpen, setSheetOpen] = useState(Boolean(initial.selection));
   const [ties, setTies] = useState<TieMode>(initial.ties);
+  const [extra, setExtra] = useState<string[]>(initial.extra);
+  const [dataVersion, setDataVersion] = useState(0); // bumps when an extension dataset loads
 
-  const snap = useMemo(() => snapshot(model, region, ties), [model, region, ties]);
-  const compareSnap = useMemo(() => (compare ? snapshot(compare, region, ties) : undefined), [compare, region, ties]);
+  // A shared link may name columns from an extension: load it first.
+  useEffect(() => {
+    if (initial.extra.some((id) => id.startsWith("scheme:ga:")) && !isLoaded("ga")) {
+      loadExtension("ga").then(() => setDataVersion((v) => v + 1)).catch(() => setExtra((e) => e.filter((id) => !id.startsWith("scheme:ga:"))));
+    }
+  }, [initial.extra]);
+
+  const snap = useMemo(() => snapshot(model, region, ties), [model, region, ties, dataVersion]);
+  const compareSnap = useMemo(() => (compare ? snapshot(compare, region, ties) : undefined), [compare, region, ties, dataVersion]);
   const display = useTweenedSnapshot(snap);
-  const columns = COLUMNS.filter((c) => !hidden.includes(c.id));
+  const columns = [
+    ...COLUMNS.filter((c) => !hidden.includes(c.id)),
+    ...extra.map(schemeColumn).filter((c): c is ColumnDef => c !== null),
+  ];
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -71,8 +97,9 @@ export function App() {
     if (selection) p.set("sel", `${selection.kind}:${selection.id}`);
     if (hidden.length) p.set("hide", hidden.join(","));
     if (ties !== "all") p.set("ties", ties);
+    if (extra.length) p.set("add", extra.join("|"));
     history.replaceState(null, "", `#${p.toString()}`);
-  }, [model, region, compare, view, selection, hidden, ties]);
+  }, [model, region, compare, view, selection, hidden, ties, extra]);
 
   // Smoothly move the view for presets and zoom buttons (drag and wheel update it directly).
   const anim = useRef(0);
@@ -110,7 +137,7 @@ export function App() {
           <label>
             <span>Age model</span>
             <select value={model} onChange={(e) => setModel(e.target.value)}>
-              {pickerModels.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {pickerModels().map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </label>
           <label>
@@ -123,7 +150,7 @@ export function App() {
             <span>Compare stage bases with{compare ? " (dashed)" : ""}</span>
             <select value={compare} onChange={(e) => setCompare(e.target.value)}>
               <option value="">Nothing</option>
-              {pickerModels.filter((m) => m.id !== model).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {pickerModels().filter((m) => m.id !== model).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </label>
         </div>
@@ -139,17 +166,7 @@ export function App() {
         <div className="tools">
           <button onClick={() => zoom(0.5)} aria-label="Zoom in">+</button>
           <button onClick={() => zoom(2)} aria-label="Zoom out">−</button>
-          <details className="columns-menu">
-            <summary>Columns</summary>
-            <div className="menu">
-              {COLUMNS.map((c) => (
-                <label key={c.id}>
-                  <input type="checkbox" checked={!hidden.includes(c.id)} onChange={(e) => setHidden(e.target.checked ? hidden.filter((h) => h !== c.id) : [...hidden, c.id])} />
-                  {c.label}
-                </label>
-              ))}
-            </div>
-          </details>
+          <ColumnPicker builtIn={COLUMNS} hidden={hidden} onHidden={setHidden} extra={extra} onExtra={setExtra} onLoaded={() => setDataVersion((v) => v + 1)} />
           <button className="sheet-toggle" onClick={() => setSheetOpen(!sheetOpen)} aria-expanded={sheetOpen}>
             {sheetOpen ? "Hide details" : selection ? "Details" : "Checks"}
           </button>

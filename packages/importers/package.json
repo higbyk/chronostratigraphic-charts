@@ -1,0 +1,22 @@
+{
+  "name": "@chrono/importers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Importers that turn external stratigraphic data formats into kernel datasets",
+  "license": "AGPL-3.0-or-later",
+  "author": "Kevin Higby",
+  "exports": {
+    "./tscreator": "./src/tscreator.ts"
+  },
+  "bin": {
+    "import-tscreator": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "node test/tscreator.test.ts && node test/ga-australia.test.ts",
+    "import:ga": "node src/cli.ts ../../ext/ga/GA_SpecialPro_Internal_wGlobal_GTS2016_July2016.txt --config ../../data/build/ga-australia.import.json --out ../../data/ga-australia.json --report ../../docs/imports/ga-australia.md"
+  },
+  "dependencies": {
+    "@chrono/kernel": "0.1.0"
+  }
+}

@@ -80,7 +80,8 @@ than its top) under any model, and list violations with the numbers that caused 
 - **New schemes are data.** A nannofossil zonation, ammonite zones, regional stages or marine isotope stages are a Scheme plus Units and Horizons.
 - **Columns are chosen by shape, not scheme.** Intervals, points and curves; range charts are a fourth renderer derived from paired base/top bioevents.
 - **New calibration methods are new position kinds**: `depth` (with age–depth models), `cycles` (orbital cycle counts), `distribution` (probabilistic ages). Each needs one evaluator.
-- **Importers are adapters**: ICS chart RDF (done), TimeScale Creator datapacks, Macrostrat and PBDB APIs, PANGAEA, CSV templates.
+- **Importers are adapters**: ICS chart RDF (done), TimeScale Creator datapacks (done, `packages/importers`), Macrostrat and PBDB APIs, PANGAEA, CSV templates. An imported dataset is merged with `mergeDatasets`; its ages stay in the source's own frame, anchored to boundaries the kernel already knows.
+- **Regional columns resolve in their own region.** A scheme's horizons are resolved in the scheme's region unless the reader chose a narrower region inside it, so an Australian zonation shows whatever region the chart is set to.
 - **Identifiers are stable and namespaced** (`ics:Ypresian`, `gpts:base-C24r`). A correction creates a new release; it never changes what an old identifier meant in an old release.
 
 ## Proof

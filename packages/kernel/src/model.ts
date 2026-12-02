@@ -60,6 +60,10 @@ export interface Scheme {
   source: Id;
   /** Scheme-specific attributes that units may carry, with their types. Validated, never hard-coded. */
   attributes?: Record<string, "string" | "number" | "boolean">;
+  /** Where the scheme sits in its source's grouping, outermost first (e.g. a datapack's column tree). */
+  path?: string[];
+  /** Free-text notes from the source, such as the references behind a zonation. */
+  notes?: string;
 }
 
 /** A named interval in a scheme, bounded by two horizons. */
@@ -87,6 +91,8 @@ export interface Horizon {
   /** For boundaries with a GSSP: where it is and what marks it. */
   gssp?: { locality: string; level?: string; ratified: boolean; source: Id };
   links?: ExternalLink[];
+  /** The scheme that defines this horizon, when it belongs to one (a zonation's datum list, a column). */
+  scheme?: Id;
 }
 
 export interface ExternalLink {
@@ -154,6 +160,8 @@ export interface Series {
   frame: Id;
   /** [age in frame (Ma), value] pairs, youngest first. */
   points: [number, number][];
+  /** The scheme (column) the series came from, if any. */
+  scheme?: Id;
 }
 
 /** A rule the data must obey, checked under any age model. Violations are reported, never hidden. */
@@ -179,4 +187,19 @@ export interface Dataset {
   models: AgeModel[];
   series: Series[];
   constraints: Constraint[];
+}
+
+/**
+ * Combine a base dataset with extension datasets (e.g. an imported regional datapack).
+ * Arrays are concatenated; the Kernel constructor then rejects duplicate ids and dangling references.
+ */
+export function mergeDatasets(base: Dataset, ...extras: Dataset[]): Dataset {
+  const out: Dataset = structuredClone(base);
+  for (const x of extras) {
+    out.release = { ...out.release, sources: [...out.release.sources, ...x.release.sources] };
+    for (const key of ["sources", "regions", "schemes", "units", "horizons", "calibrations", "frames", "models", "series", "constraints"] as const) {
+      (out[key] as unknown[]).push(...(x[key] as unknown[]));
+    }
+  }
+  return out;
 }

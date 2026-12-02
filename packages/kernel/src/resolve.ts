@@ -111,7 +111,8 @@ export class Kernel {
     }
     for (const f of ds.frames) { need(f.extends, f.id); for (const a of f.anchors) { need(a.horizon, f.id); need(a.source, f.id); } }
     for (const m of ds.models) { for (const f of m.frames) need(f, m.id); for (const s of m.prefer ?? []) need(s, m.id); }
-    for (const s of ds.series) { need(s.frame, s.id); need(s.source, s.id); need(s.region, s.id); }
+    for (const s of ds.series) { need(s.frame, s.id); need(s.source, s.id); need(s.region, s.id); need(s.scheme, s.id); }
+    for (const h of ds.horizons) need(h.scheme, h.id);
     for (const k of ds.constraints) { need(k.a, k.id); need(k.b, k.id); need(k.source, k.id); }
     for (const r of ds.regions) need(r.parent, r.id);
     for (const s of ds.schemes) { need(s.source, s.id); need(s.region, s.id); }

@@ -5,5 +5,5 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: process.env.BASE_PATH ?? "/",
   plugins: [react()],
-  build: { chunkSizeWarningLimit: 900 },
+  build: { chunkSizeWarningLimit: 1500 }, // the Australian dataset chunk is ~1.3 MB raw, ~100 kB gzipped
 });

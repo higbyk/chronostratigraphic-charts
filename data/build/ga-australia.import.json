@@ -1,0 +1,55 @@
+{
+  "ns": "ga",
+  "source": {
+    "id": "src:ga-datapack-2016",
+    "short": "Geoscience Australia datapack",
+    "citation": "Smith, T., Kelman, A., Nicoll, B. & Laurie, J.R. TimeScale Creator software including Geoscience Australia Datapack (Australian biozonation schemes and selected basin stratigraphies). Geoscience Australia, eCat 68802. Datapack file GA_SpecialPro_Internal_wGlobal_GTS2016_July2016.txt.",
+    "url": "https://ecat.ga.gov.au/geonetwork/srv/api/records/a05f7892-eadd-7506-e044-00144fdd4fa6",
+    "license": "CC-BY-4.0",
+    "via": "TSCreatorPUBLIC-7.0_30July.exe.zip from data.gov.au (dataset 216884dc-d992-482c-825c-41e62edf8c1b)",
+    "notes": "Licensed by Geoscience Australia under CC BY 4.0. Only the two Geoscience Australia column groups are imported; global columns bundled from TimeScale Creator's internal dataset are not."
+  },
+  "frame": {
+    "id": "frame:ga-gts2016",
+    "name": "Geoscience Australia datapack ages (GTS2016, TimeScale Creator 7.0)"
+  },
+  "anchorsFrom": {
+    "column": "Age/Stage",
+    "labels": {
+      "Danian": "ics:base-Danian",
+      "Selandian": "ics:base-Selandian",
+      "Thanetian": "ics:base-Thanetian",
+      "Ypresian": "ics:base-Ypresian",
+      "Lutetian": "ics:base-Lutetian",
+      "Bartonian": "ics:base-Bartonian",
+      "Priabonian": "ics:base-Priabonian",
+      "Rupelian": "ics:base-Rupelian",
+      "Chattian": "ics:base-Chattian",
+      "Aquitanian": "ics:base-Aquitanian"
+    }
+  },
+  "region": {
+    "id": "region:australia",
+    "name": "Australia",
+    "parent": "region:global"
+  },
+  "includeRoots": [
+    "Geoscience Australia - Biozonation Datapack",
+    "Geoscience Australia - Lithostratigraphy of Phanerozoic Basins Datapack"
+  ],
+  "window": [
+    20,
+    70
+  ],
+  "release": {
+    "id": "release:ga-australia-0.1",
+    "title": "Geoscience Australia biozonations and basin lithostratigraphy (Paleogene-relevant columns)",
+    "version": "0.1.0",
+    "issued": "2026-12-01"
+  },
+  "trim": true,
+  "model": {
+    "id": "model:ga-gts2016",
+    "name": "Geoscience Australia datapack (GTS2016)"
+  }
+}

@@ -13,8 +13,8 @@
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
-    "test": "npm test -w packages/kernel",
-    "typecheck": "tsc -p packages/kernel && tsc -p apps/web",
+    "test": "npm test -w packages/kernel && npm test -w packages/importers",
+    "typecheck": "tsc -p packages/kernel && tsc -p packages/importers && tsc -p apps/web",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "engines": {

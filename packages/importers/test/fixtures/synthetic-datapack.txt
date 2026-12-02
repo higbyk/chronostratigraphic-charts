@@ -1,0 +1,47 @@
+format version:	1.5
+age units:	Ma
+date:	01/12/2026
+chart title:	Synthetic test datapack (not real data)
+
+Example Region	:	Example Basin Zones	Example Events	Example Ranges	Example Chron	Example Curve	Example Basin Lithostratigraphy
+Example Basin Zones	:	Example Spore-Pollen Zones	100	255/255/255
+
+Example Spore-Pollen Zones	block	90	200/220/150		on	"Synthetic zones for testing"
+	TOP	50
+	Zone Alpha	52.5
+	Zone Beta	55		popup text
+	Zone Gamma	58.25
+	TOP	60
+	Zone Delta	61
+
+Example Events	event	120
+FAD
+	Taxon one	54.1
+LAD
+	Taxon two	56.3	dashed
+EVENTS
+	Ash bed X	55.5
+
+Example Ranges	range	60
+	Taxon three	53	TOP
+	Taxon three	57.5	common
+
+Example Chron	chron	40
+	TOP		50
+	N	C1n	51
+	R	C1r	53
+
+Example Curve	point	80
+	50	1.2
+	51	1.4
+
+Example Sea Level	sequence	80
+	SB	SB 1	52	major
+
+Example Basin Lithostratigraphy	facies	200	234/221/221
+Alpha Group	PRIMARY			"Group popup"
+	TOP		50
+	Sandstone	Red Sandstone	51
+	Shale	Grey Shale	52
+  	PRIMARY
+	Volcanics	Black Basalt	53

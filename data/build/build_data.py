@@ -206,12 +206,13 @@ frames.append(dict(id="frame:wade2011", name="Wade et al. 2011, Table 1 (CK95 ba
                             dict(horizon=HZ("Rupelian"), ma=33.7, source="src:wade2011")]))
 
 # ---------------------------------------------------------------- bioevents and zones
-def pf(event, taxon):
+def pf(event, taxon, scheme=None):
     slug = taxon.replace(" ", "_")
     hid = f"pf:{'B' if event == 'base' else 'T'}-{slug}"
+    extra = {"scheme": scheme} if scheme else {}
     horizon(hid, f"{'Base' if event == 'base' else 'Top'} of {taxon}", "bioevent",
             bioevent=dict(taxon=taxon, event=event,
-                          taxonLink=dict(system="mikrotax", id=slug, url=f"https://www.mikrotax.org/pforams/cenozoic/{slug}")))
+                          taxonLink=dict(system="mikrotax", id=slug, url=f"https://www.mikrotax.org/pforams/cenozoic/{slug}")), **extra)
     return hid
 
 WADE = [  # zone, datum event, taxon, age (Ma, CK95)
@@ -225,7 +226,7 @@ WADE = [  # zone, datum event, taxon, age (Ma, CK95)
 calibrations = []
 zone_base = {}
 for zone, ev, taxon, ma in WADE:
-    hid = pf(ev, taxon); zone_base[zone] = hid
+    hid = pf(ev, taxon, "scheme:wade2011"); zone_base[zone] = hid
     calibrations.append(dict(id=f"cal:wade2011:{zone}", horizon=hid, region="region:low-latitude", source="src:wade2011",
                              status="accepted", position=dict(kind="age", ma=ma, frame="frame:wade2011"),
                              note=f"Defines the base of Zone {zone}."))

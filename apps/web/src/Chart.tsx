@@ -7,8 +7,8 @@ import { dataset, nameOf, type Snapshot } from "./data.ts";
 import type { Display } from "./tween.ts";
 
 export type ColumnDef =
-  | { id: string; label: string; short?: string; type: "intervals"; scheme: string; rank?: string; style?: "polarity"; showAges?: boolean; weight: number }
-  | { id: string; label: string; short?: string; type: "points"; kinds: string[]; weight: number }
+  | { id: string; label: string; short?: string; sub?: string; type: "intervals"; scheme: string; rank?: string; style?: "polarity"; showAges?: boolean; weight: number }
+  | { id: string; label: string; short?: string; sub?: string; type: "points"; kinds: string[]; scheme?: string; includeSchemes?: string[]; weight: number }
   | { id: string; label: string; short?: string; unit: string; type: "curve"; series: string; reversed?: boolean; weight: number };
 
 export type Selection = { kind: "unit" | "horizon" | "series"; id: string } | null;
@@ -24,6 +24,18 @@ export function clampView(v: View): View {
   if (from + span > DOMAIN.max) from = DOMAIN.max - span;
   span = Math.min(span, DOMAIN.max - DOMAIN.min);
   return { from, to: from + span };
+}
+
+/**
+ * Fit a unit's name into a column: full name if it fits; else abbreviate genus names the way
+ * stratigraphers do ("Lower Lygistepollenites balmei" → "Lower L. balmei"); else cut with an ellipsis.
+ */
+export function fitLabel(name: string, width: number): string {
+  const max = Math.max(2, Math.floor((width - 8) / 6.2));
+  if (name.length <= max) return name;
+  const abbreviated = name.replace(/\b([A-Z])[a-z]+(?= [a-z]{3,})/g, "$1.");
+  if (abbreviated.length <= max) return abbreviated;
+  return abbreviated.slice(0, max - 1).trimEnd() + "…";
 }
 
 function ticks(from: number, to: number, target: number): { values: number[]; digits: number } {
@@ -169,8 +181,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
   const selected = (kind: string, id: string) => selection?.kind === kind && selection.id === id;
   const visible = (a?: number, b?: number) => a !== undefined && b !== undefined && b > view.from && a < view.to;
 
-  const columnBodies: ReactNode[] = layout.map(({ c, x, w }) => {
-    const clip = `clip-${c.id}`;
+  const columnBodies: ReactNode[] = layout.map(({ c, x, w }, ci) => {
+    const clip = `clip-col-${ci}`;
     const body: ReactNode[] = [];
     if (c.type === "intervals") {
       const units = dataset.units.filter((u) => u.scheme === c.scheme && (!c.rank || u.rank === c.rank));
@@ -188,7 +200,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         body.push(
           <g key={u.id} className="unit" role="button" tabIndex={0} aria-label={`${u.name}, ${base!.toFixed(2)} to ${top!.toFixed(2)} Ma`} onClick={pick(s)} onKeyDown={keyPick(s)}>
             <rect x={x} y={y0} width={w} height={h} fill={fill} className={sel ? "unit-rect selected" : "unit-rect"} />
-            {visH >= 16 && <text x={x + w / 2} y={Math.max(y0, plotTop) / 2 + Math.min(y1, plotTop + plotH) / 2 + 4} textAnchor="middle" fill={ink} className="unit-label">{u.name}</text>}
+            {visH >= 16 && <text x={x + w / 2} y={Math.max(y0, plotTop) / 2 + Math.min(y1, plotTop + plotH) / 2 + 4} textAnchor="middle" fill={ink} className="unit-label">{fitLabel(u.name, w)}</text>}
+            <title>{`${u.name}: ${base!.toFixed(2)}–${top!.toFixed(2)} Ma`}</title>
             {c.showAges && visH >= 50 && y1 <= plotTop + plotH && <text x={x + w - 5} y={y1 - 5} textAnchor="end" fill={ink} className="unit-age">{base!.toFixed(2)}</text>}
           </g>,
         );
@@ -209,7 +222,8 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
       }
     } else if (c.type === "points") {
       const pts = dataset.horizons
-        .filter((h) => c.kinds.includes(h.kind))
+        // A scheme's own datum column shows its horizons; the general column shows unscoped ones plus any it lists.
+        .filter((h) => (c.scheme ? h.scheme === c.scheme : c.kinds.includes(h.kind) && (!h.scheme || (c.includeSchemes ?? []).includes(h.scheme))))
         .map((h) => ({ h, ma: display.horizon(h.id) }))
         .filter((p): p is { h: typeof p.h; ma: number } => p.ma !== undefined && p.ma >= view.from && p.ma <= view.to)
         .sort((a, b) => a.ma - b.ma);
@@ -305,12 +319,14 @@ export function Chart({ snap, display, compare, view, onView, columns, selection
         <rect x={x} y={plotTop} width={w} height={plotH} className={c.type === "intervals" ? "column-bg nodata" : "column-bg"} />
         <g clipPath={`url(#${clip})`}>{body}</g>
         <rect x={x} y={plotTop} width={w} height={plotH} className="column-frame" />
-        <text x={x} y={HEAD - 24} className="column-head">
+        <defs><clipPath id={`${clip}-head`}><rect x={x} y={0} width={w} height={HEAD} /></clipPath></defs>
+        <text x={x} y={HEAD - 24} className="column-head" clipPath={`url(#${clip}-head)`}>
           {c.short && c.label.length * 7 > w ? c.short : c.label}
           {c.type === "curve" && curveMark(c.series) && <tspan className="weak" dx={4}>{curveMark(c.series)!.glyph}</tspan>}
           <title>{c.type === "curve" && curveMark(c.series) ? `${c.label}: ${curveMark(c.series)!.note}` : c.label}</title>
         </text>
         {c.type === "curve" && <text x={x} y={HEAD - 9} className="column-sub">{c.unit}{c.reversed ? ", reversed" : ""}</text>}
+        {c.type !== "curve" && c.sub && <text x={x} y={HEAD - 9} className="column-sub" clipPath={`url(#${clip}-head)`}>{c.sub}<title>{c.sub}</title></text>}
       </g>
     );
   });
